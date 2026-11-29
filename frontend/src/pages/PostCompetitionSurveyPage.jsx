@@ -1,293 +1,510 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import '../components/SurveyModal.css';
-import { submitSurveyAndAward, hasUserSubmittedSurvey } from '../services/tombolaApi';
-import TombolaTicket from '../components/TombolaTicket';
+import React, { useState, useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { postQuestionnaire, getQuestionnaireByEmail } from '../services/questionnaireApi'
+import { signInWithPopup } from 'firebase/auth'
+import { auth, googleProvider } from '../firebase'
+import '../components/SurveyModal.css'
 
-// Minimális kötelező kitöltési idő: 120 másodperc (2 perc)
-const MIN_FILL_TIME_SECONDS = 120;
-
-const QUESTIONS = [
-  {
-    id: 'q1',
-    title: 'Mennyire volt egyértelmű a szabálykönyv?'
-  },
-  {
-    id: 'q2',
-    title: 'Mennyire volt egyértelmű az időbeosztás?'
-  },
-  {
-    id: 'q3',
-    title: 'Mennyire vagy elégedett a szervezéssel?'
-  },
-  {
-    id: 'q4',
-    title: 'Mennyire vagy elégedett a négy versenyszámmal?'
-  },
-  {
-    id: 'q5',
-    title: 'Mennyire ajánlanád másnak a Brickathlont?'
-  }
-];
+const COMPETITION_OPTIONS = [
+  { id: 'Szumó', label: 'Szumó', icon: 'bi-shield-shaded', color: 'var(--orange)' },
+  { id: 'Vonalkövetés', label: 'Vonalkövetés', icon: 'bi-bezier2', color: 'var(--red)' },
+  { id: 'Hegymászás', label: 'Hegymászás', icon: 'bi-triangle-half', color: 'var(--yellow)' },
+  { id: 'Kosárra dobás', label: 'Kosárra dobás', icon: 'bi-dribbble', color: '#d97706' }
+]
 
 export default function PostCompetitionSurveyPage({ user }) {
-  const [userEmail, setUserEmail] = useState(user?.email || '');
-  const [userName, setUserName] = useState(user?.displayName || '');
-  const [userTeam, setUserTeam] = useState('');
-  const [secondsRemaining, setSecondsRemaining] = useState(MIN_FILL_TIME_SECONDS);
-  const [ratings, setRatings] = useState({ q1: 0, q2: 0, q3: 0, q4: 0, q5: 0 });
-  const [feedbackText, setFeedbackText] = useState('');
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState('');
-  const [awardedTicket, setAwardedTicket] = useState(null);
+  const [userEmail, setUserEmail] = useState(user?.email || '')
 
+  // 1-5 Ratings
+  const [ratings, setRatings] = useState({
+    rulesClarity: 0,
+    organization: 0,
+    competitionsSatisfaction: 0,
+    competitionsDifficulty: 0,
+    eventConduct: 0,
+    recommendation: 0
+  })
+
+  // Radio button questions
+  const [favoriteCompetition, setFavoriteCompetition] = useState('')
+  const [hardestCompetition, setHardestCompetition] = useState('')
+
+  const [loadingCheck, setLoadingCheck] = useState(false)
+  const [alreadySubmitted, setAlreadySubmitted] = useState(false)
+  const [submittedAnswers, setSubmittedAnswers] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
+  const [submitSuccess, setSubmitSuccess] = useState(false)
+  const [error, setError] = useState('')
+
+  // Check if current user has already submitted & load previous answers if available
   useEffect(() => {
     if (user?.email) {
-      setUserEmail(user.email);
+      const cleanEmail = user.email.trim().toLowerCase()
+      setUserEmail(cleanEmail)
+
+      const checkExisting = async () => {
+        try {
+          setLoadingCheck(true)
+          const existing = await getQuestionnaireByEmail(cleanEmail)
+          if (existing) {
+            setAlreadySubmitted(true)
+            if (existing.answers) {
+              setSubmittedAnswers(existing.answers)
+            }
+          }
+        } catch (err) {
+          console.warn('Nem sikerült ellenőrizni a korábbi kitöltést:', err)
+        } finally {
+          setLoadingCheck(false)
+        }
+      }
+
+      checkExisting()
     }
-  }, [user]);
+  }, [user])
 
-  const cleanEmail = userEmail.trim().toLowerCase();
-  const alreadySubmitted = cleanEmail ? hasUserSubmittedSurvey(cleanEmail) : false;
+  // Parse previously submitted answers from comma-separated string or JSON
+  const parsedSubmitted = useMemo(() => {
+    if (!submittedAnswers) return null
+    if (typeof submittedAnswers === 'object') return submittedAnswers
+    const str = String(submittedAnswers).trim()
+    if (str.startsWith('{')) {
+      try {
+        return JSON.parse(str)
+      } catch {
+        // fallback
+      }
+    }
+    const parts = str.split(',').map((p) => p.trim())
+    return {
+      rulesClarity: parts[0] || '–',
+      organization: parts[1] || '–',
+      competitionsSatisfaction: parts[2] || '–',
+      competitionsDifficulty: parts[3] || '–',
+      favoriteCompetition: parts[4] || '–',
+      hardestCompetition: parts[5] || '–',
+      eventConduct: parts[6] || '–',
+      recommendation: parts[7] || '–'
+    }
+  }, [submittedAnswers])
 
-  useEffect(() => {
-    if (alreadySubmitted) return;
+  const handleGoogleLogin = async () => {
+    try {
+      setError('')
+      await signInWithPopup(auth, googleProvider)
+    } catch (err) {
+      setError(`Sikertelen bejelentkezés: ${err.message}`)
+    }
+  }
 
-    setSecondsRemaining(MIN_FILL_TIME_SECONDS);
-    const timer = setInterval(() => {
-      setSecondsRemaining((prev) => Math.max(0, prev - 1));
-    }, 1000);
+  const handleRatingChange = (field, score) => {
+    setRatings((prev) => ({ ...prev, [field]: score }))
+  }
 
-    return () => clearInterval(timer);
-  }, [alreadySubmitted]);
-
-  const handleRatingChange = (qId, value) => {
-    setRatings((prev) => ({ ...prev, [qId]: value }));
-  };
-
-  const isFormComplete = Object.values(ratings).every((val) => val > 0) && cleanEmail.length > 0;
-  const canSubmit = !alreadySubmitted && isFormComplete && secondsRemaining === 0 && !submitting;
-
-  const formatTime = (sec) => {
-    const m = Math.floor(sec / 60);
-    const s = sec % 60;
-    return `${m}:${String(s).padStart(2, '0')}`;
-  };
+  // All 8 questions are mandatory
+  const isFormComplete =
+    userEmail.trim().length > 0 &&
+    ratings.rulesClarity > 0 &&
+    ratings.organization > 0 &&
+    ratings.competitionsSatisfaction > 0 &&
+    ratings.competitionsDifficulty > 0 &&
+    favoriteCompetition !== '' &&
+    hardestCompetition !== '' &&
+    ratings.eventConduct > 0 &&
+    ratings.recommendation > 0
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!canSubmit) return;
+    e.preventDefault()
+    if (!isFormComplete || submitting) return
 
     try {
-      setSubmitting(true);
-      setError('');
-      const ticket = await submitSurveyAndAward({
-        email: cleanEmail,
-        name: userName.trim() || cleanEmail,
-        teamName: userTeam.trim() || undefined,
-        ratings,
-        feedback: feedbackText.trim() || undefined
-      });
+      setSubmitting(true)
+      setError('')
 
-      setAwardedTicket(ticket);
+      // Közvetlenül beküldés előtt ellenőrizzük, hogy nem rögzítették-e már
+      const existing = await getQuestionnaireByEmail(userEmail)
+      if (existing) {
+        setAlreadySubmitted(true)
+        if (existing.answers) {
+          setSubmittedAnswers(existing.answers)
+        }
+        setError('Ezzel az e-mail-címmel korábban már beküldték a kérdőívet!')
+        return
+      }
+
+      // A válaszokat vesszővel elválasztva küldjük el a kérésnek megfelelően
+      const answersString = [
+        ratings.rulesClarity,
+        ratings.organization,
+        ratings.competitionsSatisfaction,
+        ratings.competitionsDifficulty,
+        favoriteCompetition,
+        hardestCompetition,
+        ratings.eventConduct,
+        ratings.recommendation
+      ].join(',')
+
+      await postQuestionnaire({
+        email: userEmail.trim().toLowerCase(),
+        answers: answersString
+      })
+
+      setSubmitSuccess(true)
     } catch (err) {
-      setError(err.message || 'Hiba történt a kérdőív beküldésekor.');
+      setError(err.message || 'Hiba történt a kérdőív beküldésekor. Kérjük, próbáld újra!')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
   return (
-    <main className="container py-4 my-3" style={{ maxWidth: '820px' }}>
+    <main className="container py-4 my-2" style={{ maxWidth: '820px' }}>
       <div className="modal-content shadow-lg border-0 rounded-4 overflow-hidden bg-white text-dark">
-        {/* Modál stílusú fejléc */}
-        <div className="modal-header bg-light border-bottom py-3 px-4">
+        {/* Fejléc */}
+        <div className="modal-header bg-light border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
           <div className="d-flex align-items-center gap-2">
             <span className="badge bg-primary p-2 fs-6">
               <i className="bi bi-ui-checks me-1" />
               Visszajelző Kérdőív
             </span>
-            <span className="small text-muted fw-bold">1 Garantált Tombolaszelvényért</span>
+            <span className="small text-muted fw-bold">Brickathlon Robotverseny</span>
           </div>
         </div>
 
         <div className="modal-body p-4">
-          {awardedTicket ? (
+          <div className="mb-4">
+            <h1 className="h4 fw-bold text-dark mb-1">Verseny utáni értékelő kérdőív</h1>
+            <p className="text-muted small mb-0">
+              Köszönjük a részvételt a Brickathlon robotversenyen! Kérjük, oszd meg velünk a véleményedet az alábbi kérdések megválaszolásával, hogy a jövő évi versenyt még színvonalasabbá és élvezetesebbé tehessük számotokra.
+            </p>
+          </div>
+
+          {!user ? (
             <div className="text-center py-4">
-              <div className="mb-3">
-                <i className="bi bi-award text-success display-3" />
+              <div className="mb-3 text-warning">
+                <i className="bi bi-shield-lock display-4" />
               </div>
-              <h3 className="h4 fw-bold mb-2">Köszönjük az értékes visszajelzésedet!</h3>
-              <p className="text-muted mb-4">
-                A válaszaid sikeresen rögzítésre kerültek. Cserébe jóváírtuk a számodra kiállított tombolaszelvényt:
+              <h2 className="h5 fw-bold mb-2">Bejelentkezés szükséges a kitöltéshez</h2>
+              <p className="text-muted small mb-4 mx-auto" style={{ maxWidth: '500px' }}>
+                A kérdőív beküldéséhez kérjük, jelentkezz be a Google-fiókoddal.
               </p>
-              <div className="d-flex justify-content-center mb-4">
-                <div style={{ maxWidth: '420px', width: '100%' }}>
-                  <TombolaTicket ticket={awardedTicket} />
-                </div>
+              {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
+              <button
+                type="button"
+                className="btn btn-primary px-4 py-2 fw-bold"
+                onClick={handleGoogleLogin}
+              >
+                <i className="bi bi-google me-2" />
+                Google bejelentkezés
+              </button>
+            </div>
+          ) : loadingCheck ? (
+            <div className="text-center py-5">
+              <div className="spinner-border text-primary mb-3" role="status" />
+              <div className="text-muted">Korábbi kitöltés ellenőrzése...</div>
+            </div>
+          ) : submitSuccess ? (
+            <div className="text-center py-5">
+              <div className="mb-3">
+                <i className="bi bi-check-circle-fill text-success display-3" />
               </div>
+              <h2 className="h4 fw-bold mb-2">Köszönjük az értékes visszajelzésedet!</h2>
+              <p className="text-muted small mb-4 mx-auto" style={{ maxWidth: '520px' }}>
+                A válaszaidat sikeresen rögzítettük a rendszerben. Köszönjük, hogy időt szántál a kérdőív kitöltésére!
+              </p>
               <div className="d-flex justify-content-center gap-2">
                 <Link to="/" className="btn btn-primary px-4 py-2 fw-bold">
                   Vissza a főoldalra
                 </Link>
-                {user && (
-                  <Link to="/sajat-csapataim" className="btn btn-outline-secondary px-4 py-2">
-                    Tomboláim megtekintése
-                  </Link>
-                )}
+                <Link to="/allasok" className="btn btn-outline-secondary px-4 py-2">
+                  Eredmények megtekintése
+                </Link>
               </div>
             </div>
           ) : alreadySubmitted ? (
-            <div>
-              <div className="alert alert-info d-flex align-items-center gap-2 my-3">
-                <i className="bi bi-info-circle-fill fs-4" />
+            <div className="py-3">
+              <div className="alert alert-info border-0 shadow-sm d-flex align-items-center gap-3 p-3 rounded-3 text-start mb-4">
+                <i className="bi bi-check2-all fs-2 text-primary flex-shrink-0" />
                 <div>
-                  <strong>Már beküldted a kérdőívet!</strong>
+                  <strong className="d-block mb-1">Már beküldted a kérdőívet!</strong>
                   <div className="small">
-                    Ezzel az e-mail-címmel ({cleanEmail}) korábban már megkaptad a kérdőívért járó tombolaszelvényedet. Köszönjük a segítségedet!
+                    Ezzel az e-mail-címmel (<strong>{userEmail}</strong>) korábban már rögzítettük a válaszaidat. Köszönjük a segítségedet!
                   </div>
                 </div>
               </div>
-              <div className="text-center mt-3">
-                <Link to="/" className="btn btn-primary px-4 py-2">
+
+              {parsedSubmitted && (
+                <div className="card border rounded-3 p-3 mb-4 bg-light text-start shadow-sm">
+                  <div className="fw-bold mb-2 text-dark d-flex align-items-center gap-2">
+                    <i className="bi bi-list-check text-primary" />
+                    Korábban leadott értékeléseid:
+                  </div>
+                  <div className="table-responsive">
+                    <table className="table table-sm table-bordered bg-white mb-0 small">
+                      <tbody>
+                        <tr><td>1. Szabálykönyv egyértelműsége</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.rulesClarity} / 5</td></tr>
+                        <tr><td>2. Szervezéssel való elégedettség</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.organization} / 5</td></tr>
+                        <tr><td>3. Négy versenyszámmal való elégedettség</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.competitionsSatisfaction} / 5</td></tr>
+                        <tr><td>4. Versenyszámok nehézsége</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.competitionsDifficulty} / 5</td></tr>
+                        <tr><td>5. Kedvenc versenyszám</td><td className="text-center fw-bold text-primary">{parsedSubmitted.favoriteCompetition}</td></tr>
+                        <tr><td>6. Legnehezebb versenyszám</td><td className="text-center fw-bold text-danger">{parsedSubmitted.hardestCompetition}</td></tr>
+                        <tr><td>7. Lebonyolítás minősége</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.eventConduct} / 5</td></tr>
+                        <tr><td>8. Ajánlaná másnak a versenyt</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.recommendation} / 5</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              <div className="text-center">
+                <Link to="/" className="btn btn-primary px-4 py-2 fw-bold">
                   Vissza a főoldalra
                 </Link>
               </div>
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
-              {/* Időkorlát figyelmeztető doboz */}
-              <div className={`alert ${secondsRemaining > 0 ? 'alert-warning' : 'alert-success'} d-flex align-items-center justify-content-between p-3 rounded-3 mb-4`}>
-                <div className="d-flex align-items-center gap-2">
-                  <i className={`bi ${secondsRemaining > 0 ? 'bi-stopwatch-fill text-warning-emphasis' : 'bi-check-circle-fill text-success'} fs-4`} />
-                  <div className="small">
-                    {secondsRemaining > 0 ? (
-                      <>
-                        <strong>Kérjük, szánj időt a kérdések átgondolására!</strong>
-                        <div>Minimális kitöltési idő: 2 perc. A beküldés aktiválódik hamarosan.</div>
-                      </>
-                    ) : (
-                      <>
-                        <strong>Köszönjük a figyelmes kitöltést!</strong>
-                        <div>A minimális időkorlát lejárt, a kérdőív beküldhető a válaszok megadása után.</div>
-                      </>
-                    )}
-                  </div>
-                </div>
-                {secondsRemaining > 0 && (
-                  <span className="badge bg-warning text-dark fs-6 px-3 py-2 border">
-                    {formatTime(secondsRemaining)}
-                  </span>
-                )}
+              <div className="alert alert-light border d-flex align-items-center gap-2 mb-3 p-3 rounded-3 text-muted small">
+                <i className="bi bi-info-circle-fill text-primary fs-5 flex-shrink-0" />
+                <span>
+                  A kérdőív minden kérdésére <strong>kötelező válaszolni</strong>.
+                </span>
               </div>
 
               {error && <div className="alert alert-danger py-2 small mb-3">{error}</div>}
 
-              {/* Kitöltő e-mail-címe és adatai */}
-              <div className="p-3 bg-light rounded-3 border mb-4">
-                <div className="fw-bold mb-2 text-dark">
-                  <i className="bi bi-person-fill text-primary me-1" />
-                  Kitöltő adatai (a tombolajegyhez)
-                </div>
-                <div className="row g-2">
-                  <div className="col-12 col-md-6">
-                    <label className="form-label small text-muted mb-1" htmlFor="surveyEmail">
-                      E-mail-cím <span className="text-danger">*</span>
-                    </label>
-                    <input
-                      id="surveyEmail"
-                      type="email"
-                      required
-                      className="form-control form-control-sm"
-                      placeholder="pelda@iskola.hu"
-                      value={userEmail}
-                      onChange={(e) => setUserEmail(e.target.value)}
-                      disabled={Boolean(user?.email)}
-                    />
-                  </div>
-                  <div className="col-12 col-md-6">
-                    <label className="form-label small text-muted mb-1" htmlFor="surveyName">
-                      Név (opcionális)
-                    </label>
-                    <input
-                      id="surveyName"
-                      type="text"
-                      className="form-control form-control-sm"
-                      placeholder="pl. Kis János"
-                      value={userName}
-                      onChange={(e) => setUserName(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-12">
-                    <label className="form-label small text-muted mb-1" htmlFor="surveyTeam">
-                      Csapatnév (opcionális)
-                    </label>
-                    <input
-                      id="surveyTeam"
-                      type="text"
-                      className="form-control form-control-sm"
-                      placeholder="pl. RoboHarcosok"
-                      value={userTeam}
-                      onChange={(e) => setUserTeam(e.target.value)}
-                    />
+              {/* Kitöltő e-mail-címe */}
+              <div className="p-3 bg-light rounded-3 border mb-3 d-flex align-items-center justify-content-between">
+                <div className="d-flex align-items-center gap-2">
+                  <i className="bi bi-person-check-fill fs-5 text-primary" />
+                  <div>
+                    <span className="small text-muted d-block">Bejelentkezett fiók:</span>
+                    <strong className="text-dark">{userEmail}</strong>
                   </div>
                 </div>
               </div>
 
               {/* Kérdések listája */}
               <div className="d-flex flex-column gap-3 mb-4">
-                {QUESTIONS.map((q, idx) => (
-                  <div className="p-3 bg-light rounded-3 border" key={q.id}>
-                    <div className="fw-bold mb-1 text-dark">{idx + 1}. {q.title}</div>
-                    <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 mt-2 border-top">
-                      <span className="small text-muted">1 = Egyáltalán nem</span>
-                      <div className="d-flex gap-2">
-                        {[1, 2, 3, 4, 5].map((score) => (
-                          <button
-                            type="button"
-                            key={score}
-                            className={`btn btn-sm ${ratings[q.id] === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
-                            onClick={() => handleRatingChange(q.id, score)}
-                          >
-                            {score}
-                          </button>
-                        ))}
-                      </div>
-                      <span className="small text-muted">5 = Teljes mértékben</span>
-                    </div>
-                  </div>
-                ))}
-
-                {/* Szöveges kifejtős kérdés */}
+                {/* Q1: Szabálykönyv */}
                 <div className="p-3 bg-light rounded-3 border">
-                  <label htmlFor="surveyFeedback" className="fw-bold mb-1 text-dark">
-                    6. Észrevétel, ötlet a következő versenyhez (opcionális)
-                  </label>
-                  <textarea
-                    id="surveyFeedback"
-                    className="form-control mt-1"
-                    rows="3"
-                    placeholder="Írd meg nekünk, mi tetszett a legjobban, vagy mit fejlesztenél jövőre..."
-                    value={feedbackText}
-                    onChange={(e) => setFeedbackText(e.target.value)}
-                  />
+                  <div className="fw-bold mb-1 text-dark">
+                    1. Mennyire volt egyértelmű a szabálykönyv? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Egyáltalán nem</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.rulesClarity === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('rulesClarity', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Teljes mértékben</span>
+                  </div>
+                </div>
+
+                {/* Q2: Szervezés */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-1 text-dark">
+                    2. Mennyire vagy elégedett a szervezéssel? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Egyáltalán nem</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.organization === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('organization', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Teljes mértékben</span>
+                  </div>
+                </div>
+
+                {/* Q3: Versenyszámok elégedettség */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-1 text-dark">
+                    3. Mennyire vagy elégedett a négy versenyszámmal? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Egyáltalán nem</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.competitionsSatisfaction === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('competitionsSatisfaction', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Teljes mértékben</span>
+                  </div>
+                </div>
+
+                {/* Q4: Mennyire voltak nehezek a versenyszámok */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-1 text-dark">
+                    4. Mennyire voltak nehezek a versenyszámok? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Nagyon könnyűek</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.competitionsDifficulty === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('competitionsDifficulty', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Nagyon nehezek</span>
+                  </div>
+                </div>
+
+                {/* Q5: Melyik versenyszám tetszett a legjobban (Radio buttons) */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-2 text-dark">
+                    5. Melyik versenyszám tetszett a legjobban? <span className="text-danger">*</span>
+                  </div>
+                  <div className="row g-2">
+                    {COMPETITION_OPTIONS.map((opt) => (
+                      <div className="col-12 col-sm-6" key={`fav-${opt.id}`}>
+                        <label
+                          className={`p-2 px-3 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 ${
+                            favoriteCompetition === opt.id ? 'bg-white border-primary shadow-sm text-primary fw-bold' : 'bg-white text-dark'
+                          }`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <input
+                            type="radio"
+                            name="favoriteCompetition"
+                            value={opt.id}
+                            checked={favoriteCompetition === opt.id}
+                            onChange={(e) => setFavoriteCompetition(e.target.value)}
+                            className="form-check-input mt-0"
+                            required
+                          />
+                          <i className={`bi ${opt.icon}`} style={{ color: opt.color }} />
+                          <span>{opt.label}</span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Q6: Melyik versenyszám volt a legnehezebb (Radio buttons) */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-2 text-dark">
+                    6. Melyik versenyszám volt a legnehezebb? <span className="text-danger">*</span>
+                  </div>
+                  <div className="row g-2">
+                    {COMPETITION_OPTIONS.map((opt) => (
+                      <div className="col-12 col-sm-6" key={`hard-${opt.id}`}>
+                        <label
+                          className={`p-2 px-3 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 ${
+                            hardestCompetition === opt.id ? 'bg-white border-danger shadow-sm text-danger fw-bold' : 'bg-white text-dark'
+                          }`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <input
+                            type="radio"
+                            name="hardestCompetition"
+                            value={opt.id}
+                            checked={hardestCompetition === opt.id}
+                            onChange={(e) => setHardestCompetition(e.target.value)}
+                            className="form-check-input mt-0"
+                            required
+                          />
+                          <i className={`bi ${opt.icon}`} style={{ color: opt.color }} />
+                          <span>{opt.label}</span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Q7: Lebonyolítás */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-1 text-dark">
+                    7. Mennyire tetszett a lebonyolítás? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Egyáltalán nem</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.eventConduct === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('eventConduct', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Teljes mértékben</span>
+                  </div>
+                </div>
+
+                {/* Q8: Ajánlás */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-1 text-dark">
+                    8. Mennyire ajánlanád másnak a Brickathlont? <span className="text-danger">*</span>
+                  </div>
+                  <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top mt-2">
+                    <span className="small text-muted">1 = Egyáltalán nem</span>
+                    <div className="d-flex gap-2">
+                      {[1, 2, 3, 4, 5].map((score) => (
+                        <button
+                          type="button"
+                          key={score}
+                          className={`btn btn-sm ${ratings.recommendation === score ? 'btn-primary' : 'btn-outline-secondary'} rating-score-btn`}
+                          onClick={() => handleRatingChange('recommendation', score)}
+                        >
+                          {score}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="small text-muted">5 = Biztosan ajánlanám</span>
+                  </div>
                 </div>
               </div>
 
+              {/* Beküldés sáv */}
               <div className="d-flex flex-wrap justify-content-between align-items-center border-top pt-3 gap-2">
                 <div className="small text-muted">
-                  {!isFormComplete
-                    ? 'Kérjük, értékeld mind az 5 kérdést és add meg az e-mail-címedet a beküldéshez.'
-                    : secondsRemaining > 0
-                      ? `Hátralévő várakozási idő: ${formatTime(secondsRemaining)}`
-                      : 'Minden mező kitöltve, beküldésre kész!'}
+                  {!isFormComplete ? (
+                    'Kérjük, válaszolj minden kérdésre a beküldéshez.'
+                  ) : (
+                    <span className="text-success fw-semibold">
+                      <i className="bi bi-check-circle-fill me-1" />
+                      Minden kérdés megválaszolva, beküldésre kész!
+                    </span>
+                  )}
                 </div>
                 <button
                   type="submit"
                   className="btn btn-success px-4 py-2 fw-bold"
-                  disabled={!canSubmit}
+                  disabled={!isFormComplete || submitting}
                 >
-                  {submitting ? 'Beküldés...' : 'Kérdőív beküldése és Tombola átvétele'}
+                  {submitting ? 'Beküldés...' : 'Kérdőív beküldése'}
                 </button>
               </div>
             </form>
@@ -295,5 +512,5 @@ export default function PostCompetitionSurveyPage({ user }) {
         </div>
       </div>
     </main>
-  );
+  )
 }

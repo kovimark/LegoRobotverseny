@@ -1,44 +1,62 @@
-import React, { useEffect, useId, useState } from 'react'
+import React, { useEffect, useId, useState, useCallback } from 'react'
 
 export default function ConfirmModal({
   open,
+  isOpen,
+  show,
   title = 'Megerősítés',
   children,
-  confirmLabel = 'Megerősítés',
-  cancelLabel = 'Mégse',
+  message,
+  confirmLabel,
+  confirmText,
+  cancelLabel,
+  cancelText,
   confirmVariant = 'danger',
   requiredText = '',
   requiredTextLabel,
   requiredCheckboxLabel = '',
-  busy = false,
+  busy,
+  disabled,
   onConfirm,
-  onClose
+  onClose,
+  onCancel
 }) {
+  const isModalOpen = Boolean(open ?? isOpen ?? show)
+  const actualBusy = Boolean(busy ?? disabled)
+  const actualConfirmLabel = confirmLabel || confirmText || 'Megerősítés'
+  const actualCancelLabel = cancelLabel || cancelText || 'Mégse'
+  const content = children || (message ? <p className="mb-0">{message}</p> : null)
+
+  const handleClose = useCallback(() => {
+    if (onClose) onClose()
+    else if (onCancel) onCancel()
+  }, [onClose, onCancel])
+
   const titleId = useId()
   const descriptionId = useId()
   const [typedText, setTypedText] = useState('')
   const [checkboxChecked, setCheckboxChecked] = useState(false)
 
   useEffect(() => {
-    if (!open) return undefined
+    if (!isModalOpen) return undefined
     setTypedText('')
     setCheckboxChecked(false)
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const handleKeyDown = (event) => {
-      if (event.key === 'Escape' && !busy) onClose()
+      if (event.key === 'Escape' && !actualBusy) handleClose()
     }
     document.addEventListener('keydown', handleKeyDown)
     return () => {
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', handleKeyDown)
     }
-  }, [open, busy, onClose])
+  }, [isModalOpen, actualBusy, handleClose])
 
-  if (!open) return null
+  if (!isModalOpen) return null
   const isTextConfirmed = !requiredText || typedText === requiredText
   const isCheckboxConfirmed = !requiredCheckboxLabel || checkboxChecked
-  const canConfirm = !busy && isTextConfirmed && isCheckboxConfirmed
+  const canConfirm = !actualBusy && isTextConfirmed && isCheckboxConfirmed
 
   return (
     <>
@@ -47,10 +65,10 @@ export default function ConfirmModal({
           <div className="modal-content shadow">
             <div className="modal-header">
               <h2 className="modal-title fs-5" id={titleId}>{title}</h2>
-              <button type="button" className="btn-close" aria-label="Bezárás" disabled={busy} onClick={onClose} />
+              <button type="button" className="btn-close" aria-label="Bezárás" disabled={actualBusy} onClick={handleClose} />
             </div>
             <div className="modal-body" id={descriptionId}>
-              <div>{children}</div>
+              <div>{content}</div>
               {requiredText && (
                 <div className="mt-3">
                   <label className="form-label" htmlFor={`${titleId}-confirmation`}>
@@ -82,15 +100,15 @@ export default function ConfirmModal({
               )}
             </div>
             <div className="modal-footer">
-              <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={onClose}>{cancelLabel}</button>
+              <button type="button" className="btn btn-outline-secondary" disabled={actualBusy} onClick={handleClose}>{actualCancelLabel}</button>
               <button type="button" className={`btn btn-${confirmVariant}`} disabled={!canConfirm} onClick={onConfirm}>
-                {busy ? 'Folyamatban...' : confirmLabel}
+                {actualBusy ? 'Folyamatban...' : actualConfirmLabel}
               </button>
             </div>
           </div>
         </div>
       </div>
-      <div className="modal-backdrop fade show" onMouseDown={() => { if (!busy) onClose() }} />
+      <div className="modal-backdrop fade show" onMouseDown={() => { if (!actualBusy) handleClose() }} />
     </>
   )
 }

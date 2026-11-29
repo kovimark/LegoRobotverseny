@@ -4,7 +4,6 @@ import { getActiveMessages, MESSAGE_BOARD_CHANGED_EVENT } from '../services/mess
 import { stripMessageLinkMarkers } from '../utils/messageContent'
 import { getCategoryBadgeStyle } from '../utils/categoryColor'
 import FaqSection from '../components/FaqSection'
-import CompetitionCountdown from '../components/CompetitionCountdown'
 
 export default function HomePage() {
   const [messages, setMessages] = useState([])
@@ -44,7 +43,6 @@ export default function HomePage() {
 
   return (
     <main className="home-page">
-      <CompetitionCountdown />
       <section className="home-hero">
         <div className="home-panel">
           <h1 className="home-title home-brand-title">
@@ -60,8 +58,8 @@ export default function HomePage() {
             Egykori versenyzőkként egy olyan pörgős és modern esemény megteremtése volt a célunk, ahol a saját telefonotok is a verseny szerves részévé válik. Építsetek, programozzatok, mutassátok meg a kreativitásotokat, és szerezzétek meg a különleges trófeákat!
           </p>
           <div className="home-actions">
-            <Link className="btn btn-primary px-4 py-2" to="/versenyjelentkezes">
-              Jelentkezés
+            <Link className="btn btn-primary px-4 py-2" to="/allasok">
+              Eredmények
             </Link>
             <Link className="btn btn-theme-secondary px-4 py-2" to="/szabalyzat">
               Szabályzat

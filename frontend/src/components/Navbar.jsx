@@ -292,6 +292,9 @@ export default function Navbar({ user, userRole, userPrivilege, userTeamId, auth
                                     <Link className="btn btn-outline-primary w-100 profile-menu-link" to="/segito" onClick={() => setIsProfileOpen(false)}>
                                         <i className="bi bi-ticket-perforated-fill" aria-hidden="true" /><span>Tombolajegyek kiadása</span>
                                     </Link>
+                                    <Link className="btn btn-outline-primary w-100 profile-menu-link" to="/admin/kerdoivek" onClick={() => setIsProfileOpen(false)}>
+                                        <i className="bi bi-ui-checks-grid" aria-hidden="true" /><span>Kérdőívek és statisztikák</span>
+                                    </Link>
                                 </div>
                             ) : userRole === 'judge' ? (
                                 <div className="d-grid gap-2">

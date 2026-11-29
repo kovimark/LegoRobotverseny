@@ -40,6 +40,7 @@ import SchedulePage from './pages/SchedulePage';
 import HelperTombolaPage from './pages/HelperTombolaPage';
 import AdminTombolaDrawPage from './pages/AdminTombolaDrawPage';
 import PostCompetitionSurveyPage from './pages/PostCompetitionSurveyPage';
+import AdminQuestionnairePage from './pages/AdminQuestionnairePage';
 import HallOfFamePage from './pages/HallOfFamePage';
 import WeightManagementPage from './pages/WeightManagementPage';
 
@@ -278,6 +279,7 @@ function App() {
         <Route path="/rekordok" element={<HallOfFamePage userRole={userRole} />} />
         <Route path="/hall-of-fame" element={<HallOfFamePage userRole={userRole} />} />
         <Route path="/kerdoiv" element={<PostCompetitionSurveyPage user={user} />} />
+        <Route path="/admin/kerdoivek" element={protectedAdminPage(userRole === 'admin' ? <AdminQuestionnairePage /> : <HomePage />)} />
         <Route path="/admin/eredmenyhirdetes" element={protectedAdminPage(userRole === 'admin' ? <TopThrees userPrivilege={userPrivilege} /> : <HomePage />)} />
       </Routes>
       {!isShowPage && <FloatingRefreshButton />}

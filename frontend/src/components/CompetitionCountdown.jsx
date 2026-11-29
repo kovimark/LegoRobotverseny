@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import './CompetitionCountdown.css';
 
 // Verseny időpontja: 2026. november 21. 09:30:00
@@ -20,11 +21,44 @@ export default function CompetitionCountdown() {
   }
 
   useEffect(() => {
+    if (timeLeft.isPast) return;
     const timer = setInterval(() => {
       setTimeLeft(calculateTimeLeft());
     }, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [timeLeft.isPast]);
+
+  if (timeLeft.isPast) {
+    return (
+      <section className="competition-countdown-hero" aria-label="A verseny lezajlott">
+        <div className="countdown-hero-container">
+          <div className="countdown-hero-header mb-3">
+            <span className="countdown-hero-badge">
+              <i className="bi bi-award-fill me-1 text-danger" />
+              Brickathlon 2026
+            </span>
+            <h2 className="countdown-hero-title">
+              A verseny sikeresen lezajlott!
+            </h2>
+            <p className="countdown-hero-subtitle">
+              A 2026. november 21-i versenynap véget ért. Köszönjük minden csapatnak, felkészítőnek és érdeklődőnek a részvételt!
+            </p>
+          </div>
+
+          <div className="d-flex flex-wrap justify-content-center gap-2 pt-2">
+            <Link to="/allasok" className="btn btn-primary px-4 py-2 fw-bold">
+              <i className="bi bi-trophy-fill me-2" />
+              Eredmények és Állások
+            </Link>
+            <Link to="/kerdoiv" className="btn btn-outline-dark px-4 py-2 fw-bold bg-white">
+              <i className="bi bi-ui-checks me-2 text-primary" />
+              Visszajelző Kérdőív
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="competition-countdown-hero" aria-label="Verseny visszaszámláló">
@@ -35,44 +69,34 @@ export default function CompetitionCountdown() {
             Hivatalos Visszaszámlálás
           </span>
           <h2 className="countdown-hero-title">
-            {timeLeft.isPast ? 'A Brickathlon elkezdődött!' : 'A verseny kezdetéig hátralévő idő'}
+            A verseny kezdetéig hátralévő idő
           </h2>
           <p className="countdown-hero-subtitle">
-            {timeLeft.isPast
-              ? '2026. november 21. 9:30'
-              : '2026. november 21. • 9:30'}
+            2026. november 21. • 9:30
           </p>
         </div>
 
-        {!timeLeft.isPast ? (
-          <div className="countdown-hero-timer">
-            <div className="countdown-card">
-              <span className="countdown-val">{String(timeLeft.days).padStart(2, '0')}</span>
-              <span className="countdown-unit">Nap</span>
-            </div>
-            <span className="countdown-colon">:</span>
-            <div className="countdown-card">
-              <span className="countdown-val">{String(timeLeft.hours).padStart(2, '0')}</span>
-              <span className="countdown-unit">Óra</span>
-            </div>
-            <span className="countdown-colon">:</span>
-            <div className="countdown-card">
-              <span className="countdown-val">{String(timeLeft.minutes).padStart(2, '0')}</span>
-              <span className="countdown-unit">Perc</span>
-            </div>
-            <span className="countdown-colon">:</span>
-            <div className="countdown-card highlight-sec">
-              <span className="countdown-val">{String(timeLeft.seconds).padStart(2, '0')}</span>
-              <span className="countdown-unit">Másodperc</span>
-            </div>
+        <div className="countdown-hero-timer">
+          <div className="countdown-card">
+            <span className="countdown-val">{String(timeLeft.days).padStart(2, '0')}</span>
+            <span className="countdown-unit">Nap</span>
           </div>
-        ) : (
-          <div className="text-center mt-3">
-            <span className="badge bg-success px-4 py-2 fs-5">
-              <i className="bi bi-flag-fill me-2" /> A verseny jelenleg zajlik!
-            </span>
+          <span className="countdown-colon">:</span>
+          <div className="countdown-card">
+            <span className="countdown-val">{String(timeLeft.hours).padStart(2, '0')}</span>
+            <span className="countdown-unit">Óra</span>
           </div>
-        )}
+          <span className="countdown-colon">:</span>
+          <div className="countdown-card">
+            <span className="countdown-val">{String(timeLeft.minutes).padStart(2, '0')}</span>
+            <span className="countdown-unit">Perc</span>
+          </div>
+          <span className="countdown-colon">:</span>
+          <div className="countdown-card highlight-sec">
+            <span className="countdown-val">{String(timeLeft.seconds).padStart(2, '0')}</span>
+            <span className="countdown-unit">Másodperc</span>
+          </div>
+        </div>
       </div>
     </section>
   );
