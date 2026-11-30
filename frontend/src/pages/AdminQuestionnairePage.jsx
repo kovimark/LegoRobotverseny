@@ -4,6 +4,7 @@ import ConfirmModal from '../components/ConfirmModal'
 import FloatingFeedback from '../components/FloatingFeedback'
 
 const COMPETITION_NAMES = ['Szumó', 'Vonalkövetés', 'Hegymászás', 'Kosárra dobás']
+const HEAR_ABOUT_SOURCES = ['Facebook', 'Instagram', 'TikTok', 'YouTube', 'Kandós nyíltnap', 'Egyéb']
 
 export default function AdminQuestionnairePage() {
   const [questionnaires, setQuestionnaires] = useState([])
@@ -57,7 +58,8 @@ export default function AdminQuestionnairePage() {
             // 5: hardestCompetition
             // 6: eventConduct
             // 7: recommendation
-            // 8: feedback (ha van)
+            // 8: hearAbout
+            // 9: feedback (ha van)
             const parts = str.split(',').map((p) => p.trim())
             parsed = {
               rulesClarity: parts[0] || '',
@@ -68,7 +70,8 @@ export default function AdminQuestionnairePage() {
               hardestCompetition: parts[5] || '',
               eventConduct: parts[6] || '',
               recommendation: parts[7] || '',
-              feedback: parts[8] || ''
+              hearAbout: parts[8] || '',
+              feedback: parts[9] || ''
             }
           }
         }
@@ -87,6 +90,7 @@ export default function AdminQuestionnairePage() {
         hardestCompetition: parsed.hardestCompetition || '–',
         eventConduct: Number(parsed.eventConduct) || 0,
         recommendation: Number(parsed.recommendation) || 0,
+        hearAbout: parsed.hearAbout || '–',
         feedback: parsed.feedback || '',
         rawAnswers: typeof item.answers === 'string' ? item.answers : JSON.stringify(item.answers)
       }
@@ -104,7 +108,8 @@ export default function AdminQuestionnairePage() {
         item.teamName.toLowerCase().includes(term) ||
         item.feedback.toLowerCase().includes(term) ||
         item.favoriteCompetition.toLowerCase().includes(term) ||
-        item.hardestCompetition.toLowerCase().includes(term)
+        item.hardestCompetition.toLowerCase().includes(term) ||
+        item.hearAbout.toLowerCase().includes(term)
     )
   }, [parsedItems, searchTerm])
 
@@ -121,7 +126,8 @@ export default function AdminQuestionnairePage() {
         avgConduct: 0,
         avgRec: 0,
         favoriteCounts: {},
-        hardestCounts: {}
+        hardestCounts: {},
+        hearAboutCounts: {}
       }
     }
 
@@ -144,12 +150,26 @@ export default function AdminQuestionnairePage() {
       hardestCounts[name] = 0
     })
 
+    const hearAboutCounts = {}
+    HEAR_ABOUT_SOURCES.forEach((source) => {
+      hearAboutCounts[source] = 0
+    })
+
     parsedItems.forEach((item) => {
       if (item.favoriteCompetition && favoriteCounts[item.favoriteCompetition] !== undefined) {
         favoriteCounts[item.favoriteCompetition]++
       }
       if (item.hardestCompetition && hardestCounts[item.hardestCompetition] !== undefined) {
         hardestCounts[item.hardestCompetition]++
+      }
+      if (item.hearAbout && item.hearAbout !== '–') {
+        if (item.hearAbout.startsWith('Egyéb')) {
+          hearAboutCounts['Egyéb']++
+        } else if (hearAboutCounts[item.hearAbout] !== undefined) {
+          hearAboutCounts[item.hearAbout]++
+        } else {
+          hearAboutCounts['Egyéb']++
+        }
       }
     })
 
@@ -162,7 +182,8 @@ export default function AdminQuestionnairePage() {
       avgConduct: (sum.conduct / total).toFixed(2),
       avgRec: (sum.rec / total).toFixed(2),
       favoriteCounts,
-      hardestCounts
+      hardestCounts,
+      hearAboutCounts
     }
   }, [parsedItems])
 
@@ -201,6 +222,7 @@ export default function AdminQuestionnairePage() {
       'Legnehezebb versenyszám',
       'Lebonyolítás (1-5)',
       'Ajánlás (1-5)',
+      'Hol hallott a versenyről',
       'Észrevétel, vélemény',
       'Beküldve'
     ]
@@ -224,6 +246,7 @@ export default function AdminQuestionnairePage() {
       escapeCsv(item.hardestCompetition),
       item.eventConduct,
       item.recommendation,
+      escapeCsv(item.hearAbout),
       escapeCsv(item.feedback),
       item.submittedAt ? new Date(item.submittedAt).toLocaleString('hu-HU') : '–'
     ])
@@ -461,6 +484,35 @@ export default function AdminQuestionnairePage() {
               </div>
             </div>
           </div>
+
+          {/* Honnan hallottak a Brickathlonról */}
+          <div className="col-12">
+            <div className="p-4 bg-white border rounded-4 shadow-sm">
+              <h2 className="h6 fw-bold mb-3 text-dark d-flex align-items-center gap-2">
+                <i className="bi bi-megaphone-fill text-primary" />
+                Hol hallottak a Brickathlonról?
+              </h2>
+              <div className="row g-2">
+                {HEAR_ABOUT_SOURCES.map((source) => {
+                  const count = stats.hearAboutCounts[source] || 0
+                  const pct = stats.total > 0 ? Math.round((count / stats.total) * 100) : 0
+                  return (
+                    <div className="col-12 col-sm-6 col-md-4 col-lg-2" key={`hear-stat-${source}`}>
+                      <div className="p-2 border rounded-3 bg-light">
+                        <div className="d-flex justify-content-between small fw-semibold">
+                          <span>{source}</span>
+                          <span className="text-primary fw-bold">{count} ({pct}%)</span>
+                        </div>
+                        <div className="progress mt-1" style={{ height: '6px' }}>
+                          <div className="progress-bar bg-info" style={{ width: `${pct}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 
@@ -501,27 +553,28 @@ export default function AdminQuestionnairePage() {
           <table className="table table-hover align-middle mb-0">
             <thead className="table-light">
               <tr>
-                <th style={{ width: '60px' }}>#</th>
+                <th style={{ width: '50px' }}>#</th>
                 <th>Kitöltő</th>
                 <th>Csapat</th>
                 <th className="text-center">Kedvenc</th>
                 <th className="text-center">Legnehezebb</th>
+                <th className="text-center">Forrás</th>
                 <th className="text-center">Értékelések (átlag)</th>
                 <th>Beküldve</th>
-                <th className="text-end" style={{ width: '140px' }}>Műveletek</th>
+                <th className="text-end" style={{ width: '120px' }}>Műveletek</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-5 text-muted">
+                  <td colSpan="9" className="text-center py-5 text-muted">
                     <div className="spinner-border spinner-border-sm text-primary me-2" role="status" />
                     Kérdőívek betöltése...
                   </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="text-center py-5 text-muted">
+                  <td colSpan="9" className="text-center py-5 text-muted">
                     {searchTerm ? 'Nincs a keresésnek megfelelő kitöltés.' : 'Még nem érkezett be kitöltött kérdőív.'}
                   </td>
                 </tr>
@@ -556,6 +609,11 @@ export default function AdminQuestionnairePage() {
                       <td className="text-center">
                         <span className="badge bg-danger-subtle text-danger border border-danger-subtle">
                           {item.hardestCompetition}
+                        </span>
+                      </td>
+                      <td className="text-center">
+                        <span className="badge text-bg-light border text-secondary" title={item.hearAbout}>
+                          {item.hearAbout || '–'}
                         </span>
                       </td>
                       <td className="text-center font-monospace fw-bold">
@@ -665,6 +723,10 @@ export default function AdminQuestionnairePage() {
                       <tr>
                         <td>8. Ajánlaná másnak a versenyt</td>
                         <td className="text-center font-monospace fw-bold">{selectedResponse.recommendation} / 5</td>
+                      </tr>
+                      <tr>
+                        <td>9. Hol hallottál a Brickathlonról?</td>
+                        <td className="text-center fw-bold text-primary">{selectedResponse.hearAbout || '–'}</td>
                       </tr>
                     </tbody>
                   </table>

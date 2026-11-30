@@ -12,6 +12,15 @@ const COMPETITION_OPTIONS = [
   { id: 'Kosárra dobás', label: 'Kosárra dobás', icon: 'bi-dribbble', color: '#d97706' }
 ]
 
+const HEAR_ABOUT_OPTIONS = [
+  { id: 'Facebook', label: 'Facebook', icon: 'bi-facebook', color: '#1877F2' },
+  { id: 'Instagram', label: 'Instagram', icon: 'bi-instagram', color: '#E4405F' },
+  { id: 'TikTok', label: 'TikTok', icon: 'bi-tiktok', color: '#000000' },
+  { id: 'YouTube', label: 'YouTube', icon: 'bi-youtube', color: '#FF0000' },
+  { id: 'Kandós nyíltnap', label: 'Kandós nyíltnap', icon: 'bi-mortarboard-fill', color: '#0d6efd' },
+  { id: 'Egyéb', label: 'Egyéb', icon: 'bi-chat-dots-fill', color: '#6c757d' }
+]
+
 export default function PostCompetitionSurveyPage({ user }) {
   const [userEmail, setUserEmail] = useState(user?.email || '')
 
@@ -28,6 +37,8 @@ export default function PostCompetitionSurveyPage({ user }) {
   // Radio button questions
   const [favoriteCompetition, setFavoriteCompetition] = useState('')
   const [hardestCompetition, setHardestCompetition] = useState('')
+  const [hearAbout, setHearAbout] = useState('')
+  const [customHearAbout, setCustomHearAbout] = useState('')
 
   const [loadingCheck, setLoadingCheck] = useState(false)
   const [alreadySubmitted, setAlreadySubmitted] = useState(false)
@@ -84,7 +95,8 @@ export default function PostCompetitionSurveyPage({ user }) {
       favoriteCompetition: parts[4] || '–',
       hardestCompetition: parts[5] || '–',
       eventConduct: parts[6] || '–',
-      recommendation: parts[7] || '–'
+      recommendation: parts[7] || '–',
+      hearAbout: parts[8] || '–'
     }
   }, [submittedAnswers])
 
@@ -101,7 +113,10 @@ export default function PostCompetitionSurveyPage({ user }) {
     setRatings((prev) => ({ ...prev, [field]: score }))
   }
 
-  // All 8 questions are mandatory
+  // All 9 questions are mandatory, with comma-validation on custom 'Egyéb'
+  const hasCommaInCustom = hearAbout === 'Egyéb' && customHearAbout.includes(',')
+  const isCustomValid = hearAbout !== 'Egyéb' || (customHearAbout.trim().length > 0 && !hasCommaInCustom)
+
   const isFormComplete =
     userEmail.trim().length > 0 &&
     ratings.rulesClarity > 0 &&
@@ -111,11 +126,18 @@ export default function PostCompetitionSurveyPage({ user }) {
     favoriteCompetition !== '' &&
     hardestCompetition !== '' &&
     ratings.eventConduct > 0 &&
-    ratings.recommendation > 0
+    ratings.recommendation > 0 &&
+    hearAbout !== '' &&
+    isCustomValid
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!isFormComplete || submitting) return
+
+    if (hearAbout === 'Egyéb' && customHearAbout.includes(',')) {
+      setError('Az "Egyéb" mező nem tartalmazhat vesszőt!')
+      return
+    }
 
     try {
       setSubmitting(true)
@@ -132,6 +154,11 @@ export default function PostCompetitionSurveyPage({ user }) {
         return
       }
 
+      const finalHearAbout =
+        hearAbout === 'Egyéb'
+          ? `Egyéb: ${customHearAbout.trim().replace(/,/g, '')}`
+          : hearAbout
+
       // A válaszokat vesszővel elválasztva küldjük el a kérésnek megfelelően
       const answersString = [
         ratings.rulesClarity,
@@ -141,7 +168,8 @@ export default function PostCompetitionSurveyPage({ user }) {
         favoriteCompetition,
         hardestCompetition,
         ratings.eventConduct,
-        ratings.recommendation
+        ratings.recommendation,
+        finalHearAbout
       ].join(',')
 
       await postQuestionnaire({
@@ -250,6 +278,7 @@ export default function PostCompetitionSurveyPage({ user }) {
                         <tr><td>6. Legnehezebb versenyszám</td><td className="text-center fw-bold text-danger">{parsedSubmitted.hardestCompetition}</td></tr>
                         <tr><td>7. Lebonyolítás minősége</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.eventConduct} / 5</td></tr>
                         <tr><td>8. Ajánlaná másnak a versenyt</td><td className="text-center font-monospace fw-bold">{parsedSubmitted.recommendation} / 5</td></tr>
+                        <tr><td>9. Hol hallottál a Brickathlonról?</td><td className="text-center fw-bold text-primary">{parsedSubmitted.hearAbout}</td></tr>
                       </tbody>
                     </table>
                   </div>
@@ -484,6 +513,75 @@ export default function PostCompetitionSurveyPage({ user }) {
                     </div>
                     <span className="small text-muted">5 = Biztosan ajánlanám</span>
                   </div>
+                </div>
+
+                {/* Q9: Hol hallottál a Brickathlonról? (Radio buttons) */}
+                <div className="p-3 bg-light rounded-3 border">
+                  <div className="fw-bold mb-2 text-dark">
+                    9. Hol hallottál a Brickathlonról? <span className="text-danger">*</span>
+                  </div>
+                  <div className="row g-2">
+                    {HEAR_ABOUT_OPTIONS.map((opt) => (
+                      <div className="col-12 col-sm-6" key={`hear-${opt.id}`}>
+                        <label
+                          className={`p-2 px-3 rounded-3 border d-flex align-items-center gap-2 cursor-pointer w-100 ${
+                            hearAbout === opt.id ? 'bg-white border-primary shadow-sm text-primary fw-bold' : 'bg-white text-dark'
+                          }`}
+                          style={{ cursor: 'pointer' }}
+                        >
+                          <input
+                            type="radio"
+                            name="hearAbout"
+                            value={opt.id}
+                            checked={hearAbout === opt.id}
+                            onChange={(e) => {
+                              setHearAbout(e.target.value)
+                              setError('')
+                            }}
+                            className="form-check-input mt-0"
+                            required
+                          />
+                          <i className={`bi ${opt.icon}`} style={{ color: opt.color }} />
+                          <span>{opt.label}</span>
+                        </label>
+                      </div>
+                    ))}
+                  </div>
+
+                  {hearAbout === 'Egyéb' && (
+                    <div className="mt-3 pt-2 border-top">
+                      <label htmlFor="customHearAbout" className="form-label small fw-bold mb-1 text-dark">
+                        Pár szavas válasz: <span className="text-danger">*</span>
+                      </label>
+                      <input
+                        id="customHearAbout"
+                        type="text"
+                        className={`form-control form-control-sm ${customHearAbout.includes(',') ? 'is-invalid' : ''}`}
+                        placeholder="pl. iskolai hirdetőtábla, barátomtól..."
+                        maxLength={50}
+                        value={customHearAbout}
+                        onChange={(e) => {
+                          setCustomHearAbout(e.target.value)
+                          if (e.target.value.includes(',')) {
+                            setError('A válasz nem tartalmazhat vesszőt!')
+                          } else {
+                            setError('')
+                          }
+                        }}
+                        required
+                      />
+                      {customHearAbout.includes(',') ? (
+                        <div className="text-danger small mt-1">
+                          <i className="bi bi-exclamation-triangle-fill me-1" />
+                          A válasz nem tartalmazhat vesszőt ( , )! Kérjük, töröld ki belőle a vesszőt.
+                        </div>
+                      ) : (
+                        <div className="form-text small text-muted">
+                          Kérjük, ne használj vesszőt a szövegben.
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
