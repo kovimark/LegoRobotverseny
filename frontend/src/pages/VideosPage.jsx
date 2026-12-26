@@ -37,7 +37,10 @@ export default function VideosPage() {
     try {
       setLoading(true)
       const data = await getVideos()
-      setVideos(Array.isArray(data) ? data : [])
+      const sorted = Array.isArray(data)
+        ? [...data].sort((a, b) => Number(b.id || 0) - Number(a.id || 0))
+        : []
+      setVideos(sorted)
     } catch {
       setVideos([])
     } finally {

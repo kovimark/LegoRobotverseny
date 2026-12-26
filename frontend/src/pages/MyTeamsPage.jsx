@@ -416,10 +416,6 @@ export default function MyTeamsPage({ user }) {
               <span className={`badge ${unscoredHallMatches.length > 0 ? 'text-bg-warning text-dark' : 'text-bg-success'}`}>
                 {unscoredHallMatches.length > 0 ? `${unscoredHallMatches.length} még pontozatlan` : 'Mind lepontozva'}
               </span>
-              <Link to="/allasok" className="btn btn-sm btn-outline-light">
-                <i className="bi bi-diagram-3 me-1" />
-                Összetett tabella
-              </Link>
             </div>
           </div>
           <div className="card-body p-3 p-md-4">
@@ -1115,10 +1111,6 @@ export default function MyTeamsPage({ user }) {
                     </div>
                   )
                 })()}
-
-                <div className="d-flex flex-wrap justify-content-end gap-2 mt-3">
-                  <Link className="btn btn-outline-primary" to="/allasok">Összesített állás</Link>
-                </div>
               </div>
             </article>
           )

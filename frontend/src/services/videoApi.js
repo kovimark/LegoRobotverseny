@@ -20,12 +20,20 @@ export const getVideos = async () => {
     if (!Array.isArray(data)) {
       return []
     }
-    return data.map((v) => ({
+    const mapped = data.map((v, originalIndex) => ({
       id: v.id ?? 0,
       title: v.title || '',
       url: v.url || '',
-      description: v.description || ''
+      description: v.description || '',
+      _originalIndex: originalIndex
     }))
+
+    return mapped
+      .sort((a, b) => {
+        const idDiff = Number(b.id || 0) - Number(a.id || 0)
+        return idDiff !== 0 ? idDiff : b._originalIndex - a._originalIndex
+      })
+      .map(({ _originalIndex, ...video }) => video)
   } catch (error) {
     console.error('Hiba a videók lekérésekor:', error)
     return []

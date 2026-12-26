@@ -2761,6 +2761,57 @@ form {
   }
 }
 
+/* Aftermovie szekció a főoldalon */
+.home-aftermovie-section {
+  width: min(920px, 100%);
+  margin: 0.5rem auto 0;
+}
+
+.home-aftermovie-card {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 2px solid var(--black);
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(135deg, rgba(250, 121, 33, 0.14), rgba(253, 231, 76, 0.22)),
+    var(--white);
+  box-shadow: 0.55rem 0.55rem 0 var(--black);
+  text-align: left;
+}
+
+.home-aftermovie-header {
+  margin-bottom: 1.25rem;
+}
+
+.home-aftermovie-header h2 {
+  margin-bottom: 0;
+}
+
+.home-aftermovie-lead {
+  max-width: 46rem;
+  margin: 0.9rem 0 0;
+  font-size: 1.02rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.home-aftermovie-frame {
+  border: 2px solid var(--black);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #000000;
+  box-shadow: 0.35rem 0.35rem 0 var(--black);
+}
+
+.home-aftermovie-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
 /* Bemutatkozás és Rólunk oldal */
 .home-about-section {
   width: min(920px, 100%);
@@ -4521,6 +4572,12 @@ form {
   background: #1877f2;
   color: #ffffff;
   border-color: #1877f2;
+}
+
+.footer-social-youtube:hover {
+  background: #ff0000;
+  color: #ffffff;
+  border-color: #ff0000;
 }
 
 /* Videos page dropdown overlay and blur backdrop */

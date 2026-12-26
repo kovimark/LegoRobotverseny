@@ -244,9 +244,6 @@ export default function PostCompetitionSurveyPage({ user }) {
                 <Link to="/" className="btn btn-primary px-4 py-2 fw-bold">
                   Vissza a főoldalra
                 </Link>
-                <Link to="/allasok" className="btn btn-outline-secondary px-4 py-2">
-                  Eredmények megtekintése
-                </Link>
               </div>
             </div>
           ) : alreadySubmitted ? (

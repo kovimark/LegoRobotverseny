@@ -46,10 +46,6 @@ export default function CompetitionCountdown() {
           </div>
 
           <div className="d-flex flex-wrap justify-content-center gap-2 pt-2">
-            <Link to="/allasok" className="btn btn-primary px-4 py-2 fw-bold">
-              <i className="bi bi-trophy-fill me-2" />
-              Eredmények és Állások
-            </Link>
             <Link to="/kerdoiv" className="btn btn-outline-dark px-4 py-2 fw-bold bg-white">
               <i className="bi bi-ui-checks me-2 text-primary" />
               Visszajelző Kérdőív

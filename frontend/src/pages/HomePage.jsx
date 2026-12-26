@@ -1,13 +1,31 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getActiveMessages, MESSAGE_BOARD_CHANGED_EVENT } from '../services/messageBoardApi'
+import { getVideos, VIDEOS_CHANGED_EVENT } from '../services/videoApi'
+import { getYouTubeEmbedUrl, getYouTubeVideoId } from '../utils/youtube'
 import { stripMessageLinkMarkers } from '../utils/messageContent'
 import { getCategoryBadgeStyle } from '../utils/categoryColor'
+import { GALLERY_POSTS, INSTAGRAM_PROFILE_URL } from '../data/galleryPosts'
 import FaqSection from '../components/FaqSection'
+import '../components/InstaPostCard.css'
+
+const DEFAULT_AFTERMOVIE = {
+  title: 'BRICKATHLON AfterMovie',
+  url: 'https://www.youtube.com/watch?v=z6PZ4bKT1Zk',
+  description: 'És végül… fogadjátok szeretettel az aftermovie-t. Ezzel az I. Brickathlon lezárult. Köszönjük a részvételt!\nJövőre rengeteg újdonsággal érkezünk – reméljük, akkor is találkozunk.'
+}
+
+const AFTERMOVIE_VIDEO_ID = getYouTubeVideoId(DEFAULT_AFTERMOVIE.url)
+
+const getAftermovieIntro = (description) => {
+  if (!description) return ''
+  return String(description).trim().split(/\r?\n\s*\r?\n/)[0].trim()
+}
 
 export default function HomePage() {
   const [messages, setMessages] = useState([])
   const [posterOpen, setPosterOpen] = useState(false)
+  const [aftermovie, setAftermovie] = useState(DEFAULT_AFTERMOVIE)
 
   useEffect(() => {
     const loadMessages = () => getActiveMessages().then((items) => {
@@ -20,6 +38,23 @@ export default function HomePage() {
     loadMessages()
     window.addEventListener(MESSAGE_BOARD_CHANGED_EVENT, loadMessages)
     return () => window.removeEventListener(MESSAGE_BOARD_CHANGED_EVENT, loadMessages)
+  }, [])
+
+  useEffect(() => {
+    const loadAftermovie = () => getVideos().then((items) => {
+      if (!Array.isArray(items) || items.length === 0) return
+      const matched = items.find((video) => getYouTubeVideoId(video.url) === AFTERMOVIE_VIDEO_ID)
+      if (matched) {
+        setAftermovie({
+          title: matched.title || DEFAULT_AFTERMOVIE.title,
+          url: matched.url || DEFAULT_AFTERMOVIE.url,
+          description: matched.description || DEFAULT_AFTERMOVIE.description
+        })
+      }
+    }).catch(() => {})
+    loadAftermovie()
+    window.addEventListener(VIDEOS_CHANGED_EVENT, loadAftermovie)
+    return () => window.removeEventListener(VIDEOS_CHANGED_EVENT, loadAftermovie)
   }, [])
 
   useEffect(() => {
@@ -41,8 +76,113 @@ export default function HomePage() {
     return normalized.length > length ? `${normalized.slice(0, length).trimEnd()}…` : normalized
   }
 
+  const aftermovieEmbedUrl = getYouTubeEmbedUrl(aftermovie.url)
+  const aftermovieIntro = getAftermovieIntro(aftermovie.description)
+
   return (
     <main className="home-page">
+      <section className="home-aftermovie-section" aria-labelledby="home-aftermovie-heading">
+        <div className="home-aftermovie-card">
+          <div className="home-aftermovie-header">
+            <span className="home-kicker">
+              <i className="bi bi-film me-1" />
+              Hivatalos Aftermovie
+            </span>
+            <div>
+              <h2 id="home-aftermovie-heading">{aftermovie.title}</h2>
+            </div>
+            {aftermovieIntro && (
+              <p className="home-aftermovie-lead">{aftermovieIntro}</p>
+            )}
+          </div>
+
+          {aftermovieEmbedUrl && (
+            <div className="home-aftermovie-frame ratio ratio-16x9">
+              <iframe
+                src={aftermovieEmbedUrl}
+                title={aftermovie.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          )}
+
+          <div className="home-aftermovie-footer">
+            <a
+              href={aftermovie.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline-danger btn-sm d-inline-flex align-items-center gap-1 fw-bold"
+            >
+              <i className="bi bi-youtube" />
+              <span>Megnyitás YouTube-on</span>
+            </a>
+            <Link className="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1 fw-bold" to="/videok">
+              <span>Összes videó</span>
+              <i className="bi bi-arrow-right" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-gallery-preview-section" aria-labelledby="home-gallery-preview-heading">
+        <div className="home-gallery-preview-card">
+          <div className="home-gallery-preview-header">
+            <div>
+              <span className="home-kicker">
+                <i className="bi bi-images me-1" />
+                Képek
+              </span>
+              <div>
+                <h2 id="home-gallery-preview-heading">Versenynapi posztok</h2>
+              </div>
+              <p className="home-gallery-preview-lead">
+                Nézd vissza az I. Brickathlon legjobb pillanatait 6 lapozható, Instagram-szerű galériában! Kattints bármelyik posztra a képek megtekintéséhez.
+              </p>
+            </div>
+          </div>
+
+          <div className="home-gallery-grid">
+            {GALLERY_POSTS.map((post) => (
+              <Link
+                key={post.id}
+                to={`/kepek#${post.id}`}
+                className="home-gallery-tile"
+                aria-label={`${post.title} (${post.images.length} kép)`}
+              >
+                <img
+                  src={post.images[0]}
+                  alt={`${post.title} előnézet`}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="home-gallery-tile-badge">
+                  <i className="bi bi-layers-fill" aria-hidden="true" />
+                  <span>{post.images.length}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+
+          <div className="home-gallery-preview-footer">
+            <a
+              href={INSTAGRAM_PROFILE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-outline-dark btn-sm d-inline-flex align-items-center gap-1 fw-bold"
+            >
+              <i className="bi bi-instagram" />
+              <span>@_brickathlon_</span>
+            </a>
+            <Link className="btn btn-primary btn-sm px-3 py-2 d-inline-flex align-items-center gap-1" to="/kepek">
+              <span>Összes kép megtekintése</span>
+              <i className="bi bi-arrow-right" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       <section className="home-hero">
         <div className="home-panel">
           <h1 className="home-title home-brand-title">
@@ -58,9 +198,6 @@ export default function HomePage() {
             Egykori versenyzőkként egy olyan pörgős és modern esemény megteremtése volt a célunk, ahol a saját telefonotok is a verseny szerves részévé válik. Építsetek, programozzatok, mutassátok meg a kreativitásotokat, és szerezzétek meg a különleges trófeákat!
           </p>
           <div className="home-actions">
-            <Link className="btn btn-primary px-4 py-2" to="/allasok">
-              Eredmények
-            </Link>
             <Link className="btn btn-theme-secondary px-4 py-2" to="/szabalyzat">
               Szabályzat
             </Link>

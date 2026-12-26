@@ -12,6 +12,7 @@ import CompetitionRegistration from './pages/CompetitionRegistration';
 import JudgeRegistration from './pages/JudgeRegistration';
 import RulesPage from './pages/RulesPage';
 import VideosPage from './pages/VideosPage';
+import PhotosPage from './pages/PhotosPage';
 import StandingsPage from './pages/StandingsPage';
 import TeamDetailsPage from './pages/TeamDetailsPage';
 import Navbar from './components/Navbar';
@@ -241,6 +242,7 @@ function App() {
         <Route path="/biro-jelentkezes" element={<JudgeRegistration />} />
         <Route path="/szabalyzat" element={<RulesPage />} />
         <Route path="/videok" element={<VideosPage />} />
+        <Route path="/kepek" element={<PhotosPage />} />
         <Route path="/hirek" element={<NewsPage />} />
         <Route path="/hirek/:messageId" element={<NewsDetailsPage userRole={userRole} />} />
         <Route path="/hirek/cim/:messageTitle" element={<NewsDetailsPage userRole={userRole} />} />
@@ -287,7 +289,7 @@ function App() {
         <footer className="container py-4 mt-4 border-top text-center text-muted small">
           <div className="d-flex justify-content-center align-items-center flex-wrap gap-2 gap-md-3 mb-3">
             <a
-              href="https://www.instagram.com/_brickathlon_"
+              href="https://www.instagram.com/_brickathlon_/"
               target="_blank"
               rel="noopener noreferrer"
               className="footer-social-btn footer-social-instagram"
@@ -315,6 +317,16 @@ function App() {
             >
               <i className="bi bi-facebook" />
               <span>Facebook</span>
+            </a>
+            <a
+              href="https://www.youtube.com/@Brickathlon"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="footer-social-btn footer-social-youtube"
+              title="Kövess minket YouTube-on!"
+            >
+              <i className="bi bi-youtube" />
+              <span>YouTube</span>
             </a>
 
             <span className="d-block w-100">brickathlon@gmail.com</span>

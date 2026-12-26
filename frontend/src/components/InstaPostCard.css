@@ -1,0 +1,546 @@
+.insta-post-card {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 2px solid var(--black);
+  border-radius: 0.9rem;
+  box-shadow: 0.45rem 0.45rem 0 var(--black);
+  overflow: hidden;
+  scroll-margin-top: 6.5rem;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.insta-post-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0.6rem 0.6rem 0 var(--black);
+}
+
+.insta-post-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+  background: #ffffff;
+}
+
+.insta-post-author {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.insta-avatar-ring {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 2px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.insta-avatar-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffffff;
+  padding: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.insta-avatar-inner img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.insta-author-meta {
+  min-width: 0;
+  text-align: left;
+}
+
+.insta-author-handle {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 800;
+  font-size: 0.92rem;
+  color: var(--black);
+  line-height: 1.2;
+}
+
+.insta-verified-icon {
+  color: #0d6efd;
+  font-size: 0.85rem;
+}
+
+.insta-author-sub {
+  font-size: 0.78rem;
+  color: #5c636a;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.insta-post-badge {
+  flex: 0 0 auto;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--black);
+  background: var(--yellow);
+  color: var(--black);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.insta-media-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #141414;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.insta-media-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  cursor: zoom-in;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.insta-media-img.is-loaded {
+  opacity: 1;
+}
+
+.insta-media-loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(110deg, #1d1d1d 25%, #2b2b2b 37%, #1d1d1d 63%);
+  background-size: 200% 100%;
+  animation: instaShimmer 1.4s ease infinite;
+  color: rgba(255, 255, 255, 0.72);
+  pointer-events: none;
+}
+
+@keyframes instaShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.insta-slide-counter {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 3;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+.insta-zoom-btn {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 3;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+
+.insta-zoom-btn:hover {
+  background: rgba(0, 0, 0, 0.85);
+  transform: scale(1.08);
+}
+
+.insta-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  color: #111111;
+  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.32);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.insta-nav-btn:hover {
+  background: #ffffff;
+  transform: translateY(-50%) scale(1.08);
+}
+
+.insta-nav-btn--prev {
+  left: 0.7rem;
+}
+
+.insta-nav-btn--next {
+  right: 0.7rem;
+}
+
+.insta-dots-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 1rem 0.2rem;
+  flex-wrap: wrap;
+}
+
+.insta-dot {
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d0d5dd;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, width 0.18s ease;
+}
+
+.insta-dot:hover {
+  background: #8c95a3;
+}
+
+.insta-dot.is-active {
+  width: 18px;
+  background: var(--orange);
+}
+
+.insta-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 1rem 0.25rem;
+}
+
+.insta-actions-left,
+.insta-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.insta-icon-btn {
+  border: 0;
+  background: transparent;
+  color: #1c1e21;
+  padding: 0.3rem 0.45rem;
+  border-radius: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+
+.insta-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #111111;
+}
+
+.insta-icon-btn--liked {
+  color: #e1306c;
+}
+
+.insta-icon-btn--liked:hover {
+  color: #c12058;
+}
+
+.insta-icon-btn-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.insta-caption-body {
+  padding: 0.35rem 1rem 1rem;
+  text-align: left;
+}
+
+.insta-caption-text {
+  margin: 0 0 0.45rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #212529;
+}
+
+.insta-caption-handle {
+  font-weight: 800;
+  margin-right: 0.4rem;
+  color: var(--black);
+}
+
+.insta-caption-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  color: #6c757d;
+  font-weight: 600;
+}
+
+/* Galéria oldal gyorsugró sáv */
+.gallery-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.gallery-jump-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--black);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--black);
+  font-weight: 800;
+  font-size: 0.86rem;
+  text-decoration: none;
+  box-shadow: 0.2rem 0.2rem 0 var(--black);
+  transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.gallery-jump-pill:hover {
+  background: var(--yellow);
+  color: var(--black);
+  transform: translate(-1px, -1px);
+  box-shadow: 0.3rem 0.3rem 0 var(--black);
+}
+
+.gallery-jump-count {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+/* Teljes képernyős lightbox */
+.gallery-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(8, 10, 14, 0.94);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1rem;
+}
+
+.gallery-lightbox-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  color: #ffffff;
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.gallery-lightbox-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0.75rem auto;
+  width: 100%;
+  max-width: 1200px;
+}
+
+.gallery-lightbox-img {
+  max-width: 100%;
+  max-height: 78vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  box-shadow: 0 1.25rem 3.5rem rgba(0, 0, 0, 0.55);
+}
+
+.gallery-lightbox-bottom {
+  max-width: 900px;
+  width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Főoldali poszt előnézet */
+.home-gallery-preview-section {
+  width: min(920px, 100%);
+  margin: 2.25rem auto 0;
+}
+
+.home-gallery-preview-card {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
+  border: 2px solid var(--black);
+  border-radius: 0.75rem;
+  background:
+    linear-gradient(135deg, rgba(229, 89, 52, 0.09), rgba(253, 231, 76, 0.16), rgba(155, 197, 61, 0.12)),
+    var(--white);
+  box-shadow: 0.55rem 0.55rem 0 var(--black);
+  text-align: left;
+}
+
+.home-gallery-preview-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.home-gallery-preview-header h2 {
+  margin-bottom: 0;
+}
+
+.home-gallery-preview-lead {
+  max-width: 42rem;
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.home-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (max-width: 767.98px) {
+  .home-gallery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+}
+
+.home-gallery-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  border: 2px solid var(--black);
+  border-radius: 0.65rem;
+  overflow: hidden;
+  background: #1a1a1a;
+  text-decoration: none;
+  box-shadow: 0.25rem 0.25rem 0 var(--black);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.home-gallery-tile:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 0.4rem 0.4rem 0 var(--black);
+}
+
+.home-gallery-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.3s ease;
+}
+
+.home-gallery-tile:hover img {
+  transform: scale(1.05);
+}
+
+.home-gallery-tile-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.home-gallery-tile-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.5rem 0.7rem 0.55rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0));
+  color: #ffffff;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.home-gallery-tile-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.home-gallery-preview-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.35rem;
+}
